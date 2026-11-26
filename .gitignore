@@ -1,0 +1,7 @@
+.idea/
+.venv/
+build/
+build_env/
+dist/
+buildcommand.txt
+kbdisplay.spec
