@@ -20,6 +20,8 @@ NUMPAD_SCANCODES = {
     0x4D: "num6", 0x47: "num7", 0x48: "num8", 0x49: "num9", 0x53: "num.",
 }
 
+FAKE_KEY_SCANCODES = {0x21D, 0x22a, 0x236}
+
 VK_NAMES = {
     0x08: "backspace", 0x09: "tab", 0x0D: "enter", 0x13: "pause", 0x14: "caps_lock", 0x1B: "esc", 0x20: "space",
     0x21: "pg_up", 0x22: "pg_down", 0x23: "end", 0x24: "home",
@@ -284,7 +286,7 @@ class KBDApp:
         self.menu.tk_popup(event.x_root, event.y_root)
 
     def win32_event_filter(self, msg, data):
-        if data.scanCode == 0x21D: return #fake ctrl_l when pressing right alt
+        if data.scanCode in FAKE_KEY_SCANCODES: return
 
         if msg in PRESS_EVENTS:
             key_id, key_name = parse_key(data)
@@ -394,6 +396,7 @@ class KBDApp:
                     warning_label.config(text="Not all changes could be applied")
 
             if new_color != "":
+                if new_color[0] != '#': new_color = "#" + new_color #recoloring logic should generally be refactored probably
                 try:
                     self.label.config(fg=new_color)
                     self.font_color = new_color
@@ -476,7 +479,7 @@ def start_app():
 DEFAULT_CONFIG = {
     "window_size_x": 500,
     "window_size_y": 39,
-    "window_pos": "+0+0",
+    "window_pos": "+20+20",
     "bg_hex": "#00ff00",
     "label_bg_hex": "#000000",
     "font_size": "20",

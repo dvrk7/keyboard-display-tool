@@ -1,6 +1,6 @@
 ## KBDisplay
 
-A simple keyboard and mouse display app for Windows. Good for use with recording software. Tested on Windows 11 on my keyboard. I can't currently guarantee it works with your setup. 
+A simple keyboard and mouse display app for Windows. Good for use with recording software. Tested on Windows 11 and 10. May not work with certain older games.
 
 I needed a tool like this and I couldn't find one that would suit my needs, so I made one myself and thought to share with whoever else would find this useful :D.
 
@@ -13,7 +13,7 @@ I needed a tool like this and I couldn't find one that would suit my needs, so I
 * 'keep on top' option to keep the window on top of other applications
 * resizable window - just hover over the bottom-right
 * customizable font, including size and color
-* customizable background color, including an option to make the window transparent
+* customizable background colors, including an option to make the window transparent
 * more probably to come at some point
 
 
