@@ -9,7 +9,7 @@ import sys
 if sys.platform.startswith("win"):
     from ctypes import windll
 
-print_to_console = True
+print_to_console = False
 
 PRESS_EVENTS = {0x0100, 0x0104}  #WM_KEYDOWN, WM_SYSKEYDOWN
 RELEASE_EVENTS = {0x0101, 0x0105}  #WM_KEYUP, WM_SYSKEYUP
