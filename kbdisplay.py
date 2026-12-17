@@ -9,37 +9,53 @@ import sys
 if sys.platform.startswith("win"):
     from ctypes import windll
 
-def parse_key(key):
-    shift_map = {
-        '~': '`', '_': '-', '+': '=', '{': '[', '}': ']',
-        '|': '\\', ':': ';', '"': "'", '<': ',', '>': '.',
-        '?': '/'
-    }
-    numpad_map = {
-        106: '*', 107: '+', 109: '-', 110: '.', 111: '/'
-    }
+print_to_console = True
 
-    try:
-        id = key.vk
-        if 48 <= id <= 90: #alnum keys
-            return id, chr(id).lower()
-        if 96 <= id <= 105: #numpad digits
-            return id, "num"+str(id-96)
-        if id in numpad_map: #numpad operators
-            return id, "num"+numpad_map[id]
-    except AttributeError:
-        id = key #special keys
+PRESS_EVENTS = {0x0100, 0x0104}  #WM_KEYDOWN, WM_SYSKEYDOWN
+RELEASE_EVENTS = {0x0101, 0x0105}  #WM_KEYUP, WM_SYSKEYUP
+LLKHF_EXTENDED = 0x01
 
-    try:
-        name = key.char #mostly punctuation keys
-        if name in shift_map:
-            name = shift_map[name]
-    except AttributeError:
-        name = str(key)[4:] #special keys, "key.name"
+NUMPAD_SCANCODES = {
+    0x52: "num0", 0x4F: "num1", 0x50: "num2", 0x51: "num3", 0x4B: "num4", 0x4C: "num5",
+    0x4D: "num6", 0x47: "num7", 0x48: "num8", 0x49: "num9", 0x53: "num.",
+}
 
-    if name: name = name.lower()
+VK_NAMES = {
+    0x08: "backspace", 0x09: "tab", 0x0D: "enter", 0x13: "pause", 0x14: "caps_lock", 0x1B: "esc", 0x20: "space",
+    0x21: "pg_up", 0x22: "pg_down", 0x23: "end", 0x24: "home",
+    0x25: "left", 0x26: "up", 0x27: "right", 0x28: "down",
+    0x2c: "prt_sc", 0x2d: "insert", 0x2e: "delete",
+    0x5b: "win", 0x5d: "menu",
+    0x6A: "num*", 0x6B: "num+", 0x6D: "num-", 0x6E: "num.", 0x6F: "num/",
+    0x90: "num_lock", 0x91: "scroll_lock",
+    0xA0: "shift_l", 0xA1: "shift_r", 0xA2: "ctrl_l", 0xA3: "ctrl_r",
+    0xA4: "alt_l", 0xA5: "alt_r",
+    0xBA: ";", 0xBB: "=", 0xBC: ",", 0xBD: "-", 0xBE: ".",
+    0xBF: "/", 0xC0: "`", 0xDB: "[", 0xDC: "\\", 0xDD: "]", 0xDE: "'",
+}
 
-    return id, name
+def parse_key(data):
+    scan_code = data.scanCode
+    virtual_key = data.vkCode
+    is_extended = bool(data.flags & LLKHF_EXTENDED)
+
+    key_id = (is_extended, scan_code) #unique identifier - e.g. num8 and uparrow have the same scancode, but uparrow is an extended key
+
+    if(print_to_console):
+        print("scan code: ", hex(scan_code), scan_code)
+        print("virtual key: ", hex(virtual_key), virtual_key)
+        print("extended: ", is_extended)
+
+    if not is_extended and scan_code in NUMPAD_SCANCODES:
+        return key_id, NUMPAD_SCANCODES[scan_code]
+    if is_extended and scan_code == 0x1C: #same scancode and vk as enter
+        return key_id, "num_enter"
+    if 0x30 <= virtual_key <= 0x39 or 0x41 <= virtual_key <= 0x5A: #alnum keys
+        return key_id, chr(virtual_key).lower()
+    if 0x70 <= virtual_key <= 0x87: #f keys
+        return key_id, "f" + str(virtual_key-111)
+    return key_id, VK_NAMES.get(virtual_key)
+
 
 def dict_to_text(d):
     res = " ".join(d.values())
@@ -157,7 +173,7 @@ class KBDApp:
         self.root.config(bg=self.bg_hex)
 
         self.event_queue = queue.SimpleQueue()
-        self.kb_listener = keyboard.Listener(on_press=self.on_kb_press, on_release=self.on_kb_release)
+        self.kb_listener = keyboard.Listener(win32_event_filter=self.win32_event_filter)
         self.kb_listener.start()
         self.mouse_listener = mouse.Listener(on_click=self.on_mouse_click, on_scroll=self.on_mouse_scroll)
         self.mouse_listener.start()
@@ -267,14 +283,18 @@ class KBDApp:
         #x_root - absolute coordinates rather than relative to window
         self.menu.tk_popup(event.x_root, event.y_root)
 
-    def on_kb_press(self, key):
-        key_id, key_name = parse_key(key)
-        if key_name:
-            self.event_queue.put(("press", key_id, key_name))
+    def win32_event_filter(self, msg, data):
+        if data.scanCode == 0x21D: return #fake ctrl_l when pressing right alt
 
-    def on_kb_release(self, key):
-        key_id, _ = parse_key(key)
-        self.event_queue.put(("release", key_id, None))
+        if msg in PRESS_EVENTS:
+            key_id, key_name = parse_key(data)
+            if key_name:
+                self.event_queue.put(("press", key_id, key_name))
+
+        if msg in RELEASE_EVENTS:
+            key_id, _ = parse_key(data)
+            self.event_queue.put(("release", key_id, None))
+
 
     def check_mouse_position(self):
         if self.show_mouse_pos.get():
